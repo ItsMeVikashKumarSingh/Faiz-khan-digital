@@ -11,15 +11,38 @@ function PayCallbackContent() {
   const amount = searchParams.get("amount") || "";
   const status = searchParams.get("status") || "completed";
   const returnScheme = searchParams.get("return_scheme") || "lotus11";
+  const rawReturnUrl = searchParams.get("return_url") || "";
+
+  const isWebReturn = (() => {
+    if (!rawReturnUrl) return false;
+    try {
+      const parsed = new URL(rawReturnUrl);
+      return (
+        parsed.protocol === "https:" ||
+        (parsed.protocol === "http:" &&
+          (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1"))
+      );
+    } catch {
+      return false;
+    }
+  })();
 
   const appCallbackUrl = useMemo(() => {
+    if (isWebReturn) {
+      const target = new URL(rawReturnUrl);
+      if (txId) target.searchParams.set("tx_id", txId);
+      if (orderId) target.searchParams.set("order_id", orderId);
+      if (amount) target.searchParams.set("amount", amount);
+      target.searchParams.set("status", status);
+      return target.toString();
+    }
     const params = new URLSearchParams();
     if (txId) params.set("tx_id", txId);
     if (orderId) params.set("order_id", orderId);
     if (amount) params.set("amount", amount);
     params.set("status", status);
     return `${returnScheme}://payment-callback?${params.toString()}`;
-  }, [txId, orderId, amount, status, returnScheme]);
+  }, [txId, orderId, amount, status, returnScheme, isWebReturn, rawReturnUrl]);
 
   useEffect(() => {
     window.location.href = appCallbackUrl;
@@ -35,7 +58,9 @@ function PayCallbackContent() {
         <div className="space-y-2">
           <h1 className="text-xl font-bold text-white">Payment Processed</h1>
           <p className="text-sm text-white/60">
-            Redirecting you back to the app to verify your payment automatically...
+            {isWebReturn
+              ? "Redirecting you back to the website to verify your payment automatically..."
+              : "Redirecting you back to the app to verify your payment automatically..."}
           </p>
         </div>
 
@@ -44,7 +69,7 @@ function PayCallbackContent() {
           className="btn-glass w-full justify-center bg-cyan-400 text-black border-cyan-400 hover:bg-cyan-300 inline-flex items-center gap-2"
         >
           <ArrowLeft className="w-4 h-4" />
-          Return to App
+          {isWebReturn ? "Return to Website" : "Return to App"}
         </a>
       </div>
     </div>

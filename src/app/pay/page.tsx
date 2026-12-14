@@ -27,6 +27,21 @@ function PayCheckoutContent() {
   const txId = searchParams.get("tx_id") || "";
   const amount = searchParams.get("amount") || "";
   const returnScheme = searchParams.get("return_scheme") || "lotus11";
+  const rawReturnUrl = searchParams.get("return_url") || "";
+
+  const isWebReturn = (() => {
+    if (!rawReturnUrl) return false;
+    try {
+      const parsed = new URL(rawReturnUrl);
+      return (
+        parsed.protocol === "https:" ||
+        (parsed.protocol === "http:" &&
+          (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1"))
+      );
+    } catch {
+      return false;
+    }
+  })();
 
   const [sdkLoaded, setSdkLoaded] = useState(false);
   const [statusText, setStatusText] = useState("Initializing secure payment gateway...");
@@ -36,6 +51,14 @@ function PayCheckoutContent() {
 
   const buildAppCallbackUrl = useCallback(
     (status: string) => {
+      if (isWebReturn) {
+        const target = new URL(rawReturnUrl);
+        if (txId) target.searchParams.set("tx_id", txId);
+        if (orderId) target.searchParams.set("order_id", orderId);
+        if (amount) target.searchParams.set("amount", amount);
+        target.searchParams.set("status", status);
+        return target.toString();
+      }
       const params = new URLSearchParams();
       if (txId) params.set("tx_id", txId);
       if (orderId) params.set("order_id", orderId);
@@ -43,17 +66,17 @@ function PayCheckoutContent() {
       params.set("status", status);
       return `${returnScheme}://payment-callback?${params.toString()}`;
     },
-    [txId, orderId, amount, returnScheme]
+    [txId, orderId, amount, returnScheme, isWebReturn, rawReturnUrl]
   );
 
   const redirectToApp = useCallback(
     (status: string) => {
       const appUrl = buildAppCallbackUrl(status);
       setShowReturnButton(true);
-      setStatusText("Redirecting back to app...");
+      setStatusText(isWebReturn ? "Redirecting back to website..." : "Redirecting back to app...");
       window.location.href = appUrl;
     },
-    [buildAppCallbackUrl]
+    [buildAppCallbackUrl, isWebReturn]
   );
 
   const launchCheckout = useCallback(async () => {
@@ -176,7 +199,7 @@ function PayCheckoutContent() {
               className="btn-glass w-full justify-center inline-flex items-center gap-2 text-white/80"
             >
               <ArrowLeft className="w-4 h-4" />
-              Return to App
+              {isWebReturn ? "Return to Website" : "Return to App"}
             </a>
           </div>
 
