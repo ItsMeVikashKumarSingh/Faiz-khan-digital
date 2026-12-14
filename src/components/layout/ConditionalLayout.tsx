@@ -7,14 +7,14 @@ import OrbsBackground from "./OrbsBackground";
 
 export default function ConditionalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAdmin = pathname?.startsWith("/admin");
+  const hideChrome = pathname?.startsWith("/admin") || pathname?.startsWith("/pay");
 
   return (
     <>
       <OrbsBackground />
-      {!isAdmin && <Header />}
+      {!hideChrome && <Header />}
       <main className="min-h-screen">{children}</main>
-      {!isAdmin && <Footer />}
+      {!hideChrome && <Footer />}
     </>
   );
 }
