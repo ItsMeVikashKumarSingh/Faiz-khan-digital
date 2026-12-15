@@ -9,7 +9,11 @@ function PayCallbackContent() {
   const txId = searchParams.get("tx_id") || "";
   const orderId = searchParams.get("order_id") || "";
   const amount = searchParams.get("amount") || "";
-  const status = searchParams.get("status") || "completed";
+  const status = searchParams.get("status") || "check";
+  const provider = searchParams.get("provider") || "";
+  const rzpPaymentId = searchParams.get("razorpay_payment_id") || "";
+  const rzpOrderId = searchParams.get("razorpay_order_id") || "";
+  const rzpSignature = searchParams.get("razorpay_signature") || "";
   const returnScheme = searchParams.get("return_scheme") || "lotus11";
   const rawReturnUrl = searchParams.get("return_url") || "";
 
@@ -28,21 +32,38 @@ function PayCallbackContent() {
   })();
 
   const appCallbackUrl = useMemo(() => {
+    const appendExtra = (params: URLSearchParams) => {
+      if (txId) params.set("tx_id", txId);
+      if (orderId) params.set("order_id", orderId);
+      if (amount) params.set("amount", amount);
+      if (provider) params.set("provider", provider);
+      if (rzpPaymentId) params.set("razorpay_payment_id", rzpPaymentId);
+      if (rzpOrderId) params.set("razorpay_order_id", rzpOrderId);
+      if (rzpSignature) params.set("razorpay_signature", rzpSignature);
+      params.set("status", status);
+    };
+
     if (isWebReturn) {
       const target = new URL(rawReturnUrl);
-      if (txId) target.searchParams.set("tx_id", txId);
-      if (orderId) target.searchParams.set("order_id", orderId);
-      if (amount) target.searchParams.set("amount", amount);
-      target.searchParams.set("status", status);
+      appendExtra(target.searchParams);
       return target.toString();
     }
     const params = new URLSearchParams();
-    if (txId) params.set("tx_id", txId);
-    if (orderId) params.set("order_id", orderId);
-    if (amount) params.set("amount", amount);
-    params.set("status", status);
+    appendExtra(params);
     return `${returnScheme}://payment-callback?${params.toString()}`;
-  }, [txId, orderId, amount, status, returnScheme, isWebReturn, rawReturnUrl]);
+  }, [
+    txId,
+    orderId,
+    amount,
+    provider,
+    rzpPaymentId,
+    rzpOrderId,
+    rzpSignature,
+    status,
+    returnScheme,
+    isWebReturn,
+    rawReturnUrl,
+  ]);
 
   useEffect(() => {
     window.location.href = appCallbackUrl;
